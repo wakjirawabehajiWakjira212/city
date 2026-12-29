@@ -1,0 +1,2086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sleepless</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,700;50..150,800&family=Hanken+Grotesk:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: #9FBACB;
+      font-family: "Hanken Grotesk", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    #canvas-wrap {
+      position: fixed; inset: 0;
+      z-index: 2;
+      pointer-events: none;
+    }
+    canvas {
+      display: block;
+      width: 100%; height: 100%;
+      pointer-events: auto;
+    }
+    #title {
+      position: fixed;
+      top: 2%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 96vw;
+      text-align: center;
+      font-family: "Anybody", sans-serif;
+      font-weight: 800;
+      font-stretch: 120%;
+      font-size: clamp(48px, 11vw, 140px);
+      line-height: 0.9;
+      letter-spacing: -0.02em;
+      color: #fff;
+      z-index: 1;
+      pointer-events: none;
+      white-space: nowrap;
+      transition: color 0.6s ease;
+    }
+    #title span {
+      display: inline-block;
+      transform: translateY(120%);
+      opacity: 0;
+    }
+    #clock-wrap {
+      position: fixed;
+      left: 40px;
+      bottom: 56px;
+      z-index: 10;
+      pointer-events: none;
+      color: #15181D;
+      transition: opacity 0.3s, color 0.4s;
+    }
+    #clock-time {
+      font-family: "Anybody", sans-serif;
+      font-weight: 700;
+      font-stretch: 75%;
+      font-size: 76px;
+      line-height: 1;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    #clock-ampm {
+      font-size: 28px;
+      font-weight: 700;
+      font-stretch: 75%;
+    }
+    #clock-line {
+      font-family: "Hanken Grotesk", sans-serif;
+      font-weight: 500;
+      font-size: 15px;
+      margin-top: 4px;
+      opacity: 0.85;
+      max-width: 320px;
+    }
+    #hint {
+      position: fixed;
+      right: 40px;
+      bottom: 56px;
+      z-index: 10;
+      font-family: "Hanken Grotesk", sans-serif;
+      font-weight: 500;
+      font-size: 13px;
+      line-height: 1.35;
+      color: #15181D;
+      text-align: right;
+      max-width: 200px;
+      pointer-events: none;
+      transition: opacity 0.3s, color 0.4s;
+    }
+    #ruler {
+      position: fixed;
+      left: 0; right: 0;
+      bottom: 0;
+      height: 36px;
+      z-index: 10;
+      cursor: ew-resize;
+      transition: opacity 0.3s;
+    }
+    #ruler-track {
+      position: absolute;
+      left: 0; right: 0;
+      bottom: 12px;
+      height: 1px;
+      background: currentColor;
+      opacity: 0.35;
+    }
+    #ruler-ticks {
+      position: absolute;
+      left: 0; right: 0;
+      bottom: 0;
+      height: 36px;
+      pointer-events: none;
+    }
+    .ruler-tick {
+      position: absolute;
+      bottom: 12px;
+      width: 1px;
+      height: 6px;
+      background: currentColor;
+      opacity: 0.5;
+      transform: translateX(-50%);
+    }
+    .ruler-tick.major { height: 10px; opacity: 0.7; }
+    .ruler-label {
+      position: absolute;
+      bottom: 22px;
+      font-family: "Hanken Grotesk", sans-serif;
+      font-weight: 500;
+      font-size: 10px;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      opacity: 0.7;
+    }
+    .ruler-place {
+      position: absolute;
+      bottom: 14px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #F7B21A;
+      transform: translateX(-50%);
+    }
+    #ruler-marker {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      width: 8px;
+      height: 8px;
+      background: #F7B21A;
+      border-radius: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+    }
+    .place-label {
+      position: fixed;
+      z-index: 8;
+      background: #15181D;
+      color: #fff;
+      padding: 5px 9px 6px;
+      border-radius: 3px;
+      pointer-events: auto;
+      cursor: pointer;
+      transform: translate(-50%, -100%);
+      transition: background 0.15s, color 0.15s, transform 0.25s, opacity 0.25s;
+      white-space: nowrap;
+      opacity: 0;
+      font-family: "Hanken Grotesk", sans-serif;
+    }
+    .place-label .name {
+      font-weight: 600;
+      font-size: 12px;
+      line-height: 1.2;
+    }
+    .place-label .hour {
+      font-weight: 500;
+      font-size: 11px;
+      opacity: 0.7;
+      margin-top: 1px;
+    }
+    .place-label .line {
+      display: none;
+      font-weight: 500;
+      font-size: 12px;
+      margin-top: 4px;
+      max-width: 220px;
+      white-space: normal;
+      line-height: 1.3;
+      opacity: 0.9;
+    }
+    .place-label.hover {
+      background: #F7B21A;
+      color: #15181D;
+    }
+    .place-label.hover .line { display: block; }
+    .place-label.hover .hour { opacity: 0.8; }
+    #card {
+      position: fixed;
+      left: 40px;
+      bottom: 56px;
+      width: 360px;
+      background: #15181D;
+      color: #fff;
+      border-radius: 3px;
+      padding: 24px;
+      z-index: 20;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(12px);
+      transition: opacity 0.35s, transform 0.35s;
+      font-family: "Hanken Grotesk", sans-serif;
+    }
+    #card.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+    #card-hour {
+      font-weight: 600;
+      font-size: 13px;
+      color: #F7B21A;
+      margin-bottom: 6px;
+    }
+    #card-name {
+      font-family: "Anybody", sans-serif;
+      font-weight: 800;
+      font-size: 36px;
+      line-height: 1.05;
+      margin-bottom: 8px;
+    }
+    #card-line {
+      font-weight: 500;
+      font-size: 14px;
+      opacity: 0.8;
+      margin-bottom: 16px;
+      line-height: 1.35;
+    }
+    #card-facts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 16px;
+      margin-bottom: 20px;
+      font-size: 12px;
+    }
+    .fact-label { opacity: 0.55; }
+    .fact-value { opacity: 0.9; }
+    #card-btns {
+      display: flex;
+      gap: 10px;
+    }
+    #card-btns button {
+      font-family: "Hanken Grotesk", sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 10px 14px;
+      border-radius: 3px;
+      cursor: pointer;
+      border: none;
+      transition: background 0.15s, color 0.15s;
+    }
+    #btn-next {
+      background: #F7B21A;
+      color: #15181D;
+      flex: 1;
+    }
+    #btn-next:hover { background: #ffc94d; }
+    #btn-back {
+      background: transparent;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.5) !important;
+    }
+    #btn-back:hover { border-color: #fff !important; background: rgba(255,255,255,0.08); }
+    body.dark-ui #clock-wrap,
+    body.dark-ui #hint,
+    body.dark-ui #ruler { color: #fff; }
+    body.dark-ui #title { color: #FFD692; }
+  </style>
+</head>
+<body>
+  <div id="title"></div>
+  <div id="canvas-wrap"></div>
+  <div id="clock-wrap">
+    <div id="clock-time"><span id="clock-h">8:00</span><span id="clock-ampm">PM</span></div>
+    <div id="clock-line">Windows come on, one by one.</div>
+  </div>
+  <div id="hint">Drag to turn the city.<br>One turn is one day.</div>
+  <div id="ruler">
+    <div id="ruler-track"></div>
+    <div id="ruler-ticks"></div>
+    <div id="ruler-marker"></div>
+  </div>
+  <div id="card">
+    <div id="card-hour"></div>
+    <div id="card-name"></div>
+    <div id="card-line"></div>
+    <div id="card-facts"></div>
+    <div id="card-btns">
+      <button id="btn-next">Next</button>
+      <button id="btn-back">Back to the city</button>
+    </div>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module">
+import * as THREE from 'three';
+
+// ─── COPY ───────────────────────────────────────────────────
+const TITLE = "SLEEPLESS";
+const HINT = "Drag to turn the city. One turn is one day.";
+const PLACES = [
+  {
+    name: "The Bridge",
+    hour: 18.5833,
+    line: "Walk it toward the city. The cables do the framing.",
+    facts: [
+      ["Go for", "the last ten minutes of sun"],
+      ["Stay for", "the windows coming on"],
+      ["Bring", "a coat, even in June"]
+    ],
+    anchor: [80, 92]
+  },
+  {
+    name: "The Park",
+    hour: 8,
+    line: "Rowers first, then the dogs, then everybody else.",
+    facts: [
+      ["Go for", "the empty paths"],
+      ["Stay for", "a boat"],
+      ["Bring", "coffee from two blocks away"]
+    ],
+    anchor: [30, 25]
+  },
+  {
+    name: "The Village",
+    hour: 14,
+    line: "Low roofs and long lunches.",
+    facts: [
+      ["Go for", "the sunny side of the street"],
+      ["Stay for", "one more plate"],
+      ["Bring", "nowhere to be"]
+    ],
+    anchor: [20, 65]
+  },
+  {
+    name: "Theatre Row",
+    hour: 21,
+    line: "The curtain is up. The street is louder.",
+    facts: [
+      ["Go for", "the walk in"],
+      ["Stay for", "the walk out"],
+      ["Bring", "your ticket, and patience"]
+    ],
+    anchor: [55, 50]
+  },
+  {
+    name: "Night Market",
+    hour: 2,
+    line: "Two in the morning and the soup is still on.",
+    facts: [
+      ["Go for", "noodles"],
+      ["Stay for", "more noodles"],
+      ["Bring", "cash"]
+    ],
+    anchor: [80, 30]
+  }
+];
+const CLOCK_LINES = [
+  [0, "Last trains. First regrets."],
+  [2, "Kitchens are the only lights on."],
+  [4.5, "Bakers, cab drivers, you."],
+  [6.5, "The towers get the sun first."],
+  [9, "Everyone is late at the same time."],
+  [12, "Every bench is taken."],
+  [15, "The brick starts to warm up."],
+  [17.5, "The river turns gold."],
+  [19.5, "Windows come on, one by one."],
+  [21, "The avenue does not need street lamps."],
+  [23, "Nobody is going home."]
+];
+const BG_KEYS = [
+  [0, "#1F2C47"], [3, "#1A253D"], [5.2, "#3F4C6C"], [6.6, "#B3908C"],
+  [8, "#A7B8C4"], [11, "#9FBACB"], [14, "#9BB6C8"], [17, "#C4AB8B"],
+  [18.7, "#B07F69"], [20, "#5F7F9C"], [21.3, "#31466A"], [24, "#1F2C47"]
+];
+
+// ─── SEEDED RNG ─────────────────────────────────────────────
+function mulberry32(a) {
+  return function () {
+    let t = (a += 0x6d2b79f5);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rand = mulberry32(0x5e11ee55);
+
+// ─── HELPERS ────────────────────────────────────────────────
+function lerp(a, b, t) { return a + (b - a) * t; }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function smoothstep(e0, e1, x) {
+  const t = clamp((x - e0) / (e1 - e0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+function easeOut4(t) { return 1 - Math.pow(1 - t, 4); }
+function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+function wrapHour(h) { h %= 24; if (h < 0) h += 24; return h; }
+function hourToAngle(h) {
+  // hour = 20 + (angleDeg + 135) / 15  →  angleDeg = (hour - 20) * 15 - 135
+  return ((h - 20) * 15 - 135) * Math.PI / 180;
+}
+function angleToHour(angleRad) {
+  const deg = angleRad * 180 / Math.PI;
+  return wrapHour(20 + (deg + 135) / 15);
+}
+function hexToRgb(hex) {
+  const h = hex.replace("#", "");
+  return [
+    parseInt(h.slice(0, 2), 16) / 255,
+    parseInt(h.slice(2, 4), 16) / 255,
+    parseInt(h.slice(4, 6), 16) / 255
+  ];
+}
+function mixHex(a, b, t) {
+  const A = hexToRgb(a), B = hexToRgb(b);
+  const r = Math.round(lerp(A[0], B[0], t) * 255);
+  const g = Math.round(lerp(A[1], B[1], t) * 255);
+  const bl = Math.round(lerp(A[2], B[2], t) * 255);
+  return `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${bl.toString(16).padStart(2, "0")}`;
+}
+function bgAtHour(h) {
+  h = wrapHour(h);
+  for (let i = 0; i < BG_KEYS.length - 1; i++) {
+    const [h0, c0] = BG_KEYS[i];
+    const [h1, c1] = BG_KEYS[i + 1];
+    if (h >= h0 && h <= h1) {
+      return mixHex(c0, c1, (h - h0) / (h1 - h0));
+    }
+  }
+  return BG_KEYS[0][1];
+}
+function brightness(hex) {
+  const [r, g, b] = hexToRgb(hex);
+  return 0.299 * r + 0.587 * g + 0.114 * b;
+}
+function clockLineAt(h) {
+  h = wrapHour(h);
+  let line = CLOCK_LINES[0][1];
+  for (const [th, txt] of CLOCK_LINES) {
+    if (th <= h) line = txt;
+  }
+  return line;
+}
+function formatHour(h) {
+  h = wrapHour(h);
+  const hr = Math.floor(h) % 24;
+  const min = Math.round((h % 1) * 60);
+  const h12 = hr % 12 || 12;
+  const ampm = hr < 12 ? "AM" : "PM";
+  return { time: `${h12}:${min.toString().padStart(2, "0")}`, ampm };
+}
+
+// ─── DOM ────────────────────────────────────────────────────
+const titleEl = document.getElementById("title");
+const clockH = document.getElementById("clock-h");
+const clockAmpm = document.getElementById("clock-ampm");
+const clockLine = document.getElementById("clock-line");
+const hintEl = document.getElementById("hint");
+const rulerEl = document.getElementById("ruler");
+const rulerTicks = document.getElementById("ruler-ticks");
+const cardEl = document.getElementById("card");
+const labels = [];
+
+// Title letters
+TITLE.split("").forEach((ch, i) => {
+  const s = document.createElement("span");
+  s.textContent = ch === " " ? "\u00A0" : ch;
+  s.dataset.i = i;
+  titleEl.appendChild(s);
+});
+
+// Place labels
+PLACES.forEach((p, i) => {
+  const el = document.createElement("div");
+  el.className = "place-label";
+  el.innerHTML = `<div class="name">${p.name}</div><div class="hour">${formatHour(p.hour).time} ${formatHour(p.hour).ampm}</div><div class="line">${p.line}</div>`;
+  el.dataset.idx = i;
+  document.body.appendChild(el);
+  labels.push(el);
+});
+
+// Ruler ticks
+function buildRuler() {
+  rulerTicks.innerHTML = "";
+  for (let h = 0; h < 48; h++) {
+    const tick = document.createElement("div");
+    tick.className = "ruler-tick" + (h % 2 === 0 ? " major" : "");
+    tick.dataset.h = h;
+    rulerTicks.appendChild(tick);
+    if (h % 2 === 0) {
+      const lab = document.createElement("div");
+      lab.className = "ruler-label";
+      const hr = h % 24;
+      const h12 = hr % 12 || 12;
+      const ampm = hr < 12 ? "AM" : "PM";
+      lab.textContent = `${h12} ${ampm}`;
+      lab.dataset.h = h;
+      rulerTicks.appendChild(lab);
+    }
+  }
+  PLACES.forEach(p => {
+    const d = document.createElement("div");
+    d.className = "ruler-place";
+    d.dataset.h = p.hour;
+    rulerTicks.appendChild(d);
+  });
+}
+buildRuler();
+
+// ─── THREE SETUP ────────────────────────────────────────────
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const canvasWrap = document.getElementById("canvas-wrap");
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.NoToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+canvasWrap.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(20.4, innerWidth / innerHeight, 1, 500);
+const cityGroup = new THREE.Group();
+scene.add(cityGroup);
+
+// Camera framing constants (designed for 1440×900)
+const CAM_DIST = 210;
+const CAM_ELEV = 33.5 * Math.PI / 180;
+const CAM_BASE_POS = new THREE.Vector3(
+  0,
+  Math.sin(CAM_ELEV) * CAM_DIST,
+  Math.cos(CAM_ELEV) * CAM_DIST
+);
+camera.position.copy(CAM_BASE_POS);
+camera.lookAt(0, 8, 0);
+
+// View offset so nearest corner ~86% height, spire tip ~8% from top
+function updateViewOffset() {
+  const w = innerWidth, h = innerHeight;
+  // Shift look slightly so composition matches design
+  camera.setViewOffset(w, h, 0, -h * 0.06, w, h);
+}
+updateViewOffset();
+
+// Lights
+const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 10;
+sun.shadow.camera.far = 300;
+sun.shadow.camera.left = -80;
+sun.shadow.camera.right = 80;
+sun.shadow.camera.top = 80;
+sun.shadow.camera.bottom = -80;
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+scene.add(sun.target);
+
+const hemi = new THREE.HemisphereLight(0xA3B3DD, 0x2A2F3A, 0.6);
+scene.add(hemi);
+
+const amb = new THREE.AmbientLight(0xffffff, 0.15);
+scene.add(amb);
+
+// ─── MATERIALS & SHADER ─────────────────────────────────────
+const facadePalette = [
+  new THREE.Color("#8A5A44"),
+  new THREE.Color("#A06B52"),
+  new THREE.Color("#B9A58A"),
+  new THREE.Color("#C9C2B5"),
+  new THREE.Color("#7E8288"),
+  new THREE.Color("#5E6670")
+];
+
+const buildingMat = new THREE.MeshStandardMaterial({
+  color: 0xffffff,
+  roughness: 0.85,
+  metalness: 0.05,
+  flatShading: false
+});
+
+// Custom window shader
+buildingMat.onBeforeCompile = (shader) => {
+  shader.uniforms.uHour = { value: 12 };
+  shader.uniforms.uNight = { value: 0 };
+  shader.uniforms.uHoverDistrict = { value: -1 };
+  shader.uniforms.uHoverStrength = { value: 0 };
+  buildingMat.userData.shader = shader;
+
+  shader.vertexShader = shader.vertexShader
+    .replace(
+      "#include <common>",
+      `#include <common>
+      attribute vec3 instanceColor2;
+      attribute float instanceDistrict;
+      attribute float instanceSeed;
+      varying vec3 vInstColor;
+      varying float vDistrict;
+      varying float vSeed;
+      varying vec3 vLocalPos;
+      varying vec3 vLocalNormal;`
+    )
+    .replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>
+      vInstColor = instanceColor2;
+      vDistrict = instanceDistrict;
+      vSeed = instanceSeed;
+      vLocalPos = position;
+      vLocalNormal = normalize(normal);`
+    );
+
+  shader.fragmentShader = shader.fragmentShader
+    .replace(
+      "#include <common>",
+      `#include <common>
+      uniform float uHour;
+      uniform float uNight;
+      uniform float uHoverDistrict;
+      uniform float uHoverStrength;
+      varying vec3 vInstColor;
+      varying float vDistrict;
+      varying float vSeed;
+      varying vec3 vLocalPos;
+      varying vec3 vLocalNormal;
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }`
+    )
+    .replace(
+      "#include <color_fragment>",
+      `#include <color_fragment>
+      // Windows in object space
+      vec3 lp = vLocalPos;
+      vec3 ln = abs(vLocalNormal);
+      float isWall = step(0.7, max(ln.x, ln.z)); // side faces
+      float cellY = 1.2;
+      float cellX = 0.9;
+      float wx = 0.0;
+      float wy = 0.0;
+      if (ln.x > ln.z) {
+        wx = fract(lp.z / cellX);
+        wy = fract(lp.y / cellY);
+      } else {
+        wx = fract(lp.x / cellX);
+        wy = fract(lp.y / cellY);
+      }
+      float winW = 0.5;
+      float winH = 0.62;
+      float inWin = step(0.5 - winW * 0.5, wx) * step(wx, 0.5 + winW * 0.5)
+                 * step(0.5 - winH * 0.5, wy) * step(wy, 0.5 + winH * 0.5)
+                 * isWall * step(0.8, lp.y); // above ground floor base
+
+      // Per-window random threshold
+      float colIdx = floor((ln.x > ln.z ? lp.z : lp.x) / cellX);
+      float rowIdx = floor(lp.y / cellY);
+      float winRand = hash(vec2(colIdx + vSeed * 17.3, rowIdx + vSeed * 9.1));
+
+      // Lit chance by hour
+      float litChance = 0.0;
+      float hour = mod(uHour, 24.0);
+      if (hour >= 17.0 && hour < 21.0) {
+        litChance = mix(0.0, 0.55, (hour - 17.0) / 4.0);
+      } else if (hour >= 21.0 && hour < 27.0) {
+        litChance = mix(0.55, 0.20, (hour - 21.0) / 6.0);
+      } else if (hour >= 3.0 && hour < 7.0) {
+        litChance = mix(0.20, 0.0, (hour - 3.0) / 4.0);
+      } else if (hour >= 27.0) {
+        litChance = mix(0.20, 0.0, (hour - 27.0) / 4.0);
+      }
+      // wrap for early morning
+      if (hour < 3.0) litChance = mix(0.20, 0.20, 0.0); // stay ~20% from 0-3, then fall
+      if (hour < 3.0) litChance = 0.20;
+      if (hour >= 3.0 && hour < 7.0) litChance = mix(0.20, 0.0, (hour - 3.0) / 4.0);
+
+      float isLit = step(winRand, litChance);
+      // Hover: light all windows of district
+      float isHover = step(0.5, uHoverStrength) * (1.0 - abs(vDistrict - uHoverDistrict));
+      isLit = max(isLit, isHover * inWin);
+
+      // Day window slightly darker
+      vec3 dayWin = vInstColor * 0.72;
+      vec3 litWin = vec3(1.0, 0.816, 0.541); // #FFD08A
+      vec3 wallCol = vInstColor;
+
+      // Night tint on walls
+      vec3 nightTint = wallCol * vec3(0.55, 0.62, 0.95) * 0.32;
+      wallCol = mix(wallCol, wallCol + nightTint, uNight);
+
+      vec3 finalCol = wallCol;
+      if (inWin > 0.5) {
+        finalCol = mix(dayWin, litWin, isLit);
+      }
+      // Dim non-hovered at hover time
+      float dim = mix(1.0, 0.6, uHoverStrength * (1.0 - isHover));
+      finalCol *= dim;
+
+      diffuseColor.rgb = finalCol;`
+    )
+    .replace(
+      "#include <emissivemap_fragment>",
+      `#include <emissivemap_fragment>
+      // Emissive for lit windows
+      float eStr = 0.0;
+      vec3 lp2 = vLocalPos;
+      vec3 ln2 = abs(vLocalNormal);
+      float isWall2 = step(0.7, max(ln2.x, ln2.z));
+      float cellY2 = 1.2;
+      float cellX2 = 0.9;
+      float wx2 = 0.0;
+      float wy2 = 0.0;
+      if (ln2.x > ln2.z) {
+        wx2 = fract(lp2.z / cellX2);
+        wy2 = fract(lp2.y / cellY2);
+      } else {
+        wx2 = fract(lp2.x / cellX2);
+        wy2 = fract(lp2.y / cellY2);
+      }
+      float inWin2 = step(0.5 - 0.25, wx2) * step(wx2, 0.5 + 0.25)
+                  * step(0.5 - 0.31, wy2) * step(wy2, 0.5 + 0.31)
+                  * isWall2 * step(0.8, lp2.y);
+      float colIdx2 = floor((ln2.x > ln2.z ? lp2.z : lp2.x) / cellX2);
+      float rowIdx2 = floor(lp2.y / cellY2);
+      float winRand2 = hash(vec2(colIdx2 + vSeed * 17.3, rowIdx2 + vSeed * 9.1));
+      float hour2 = mod(uHour, 24.0);
+      float litChance2 = 0.0;
+      if (hour2 >= 17.0 && hour2 < 21.0) litChance2 = mix(0.0, 0.55, (hour2 - 17.0) / 4.0);
+      else if (hour2 >= 21.0 || hour2 < 3.0) litChance2 = hour2 >= 21.0 ? mix(0.55, 0.20, (hour2 - 21.0) / 6.0) : 0.20;
+      else if (hour2 >= 3.0 && hour2 < 7.0) litChance2 = mix(0.20, 0.0, (hour2 - 3.0) / 4.0);
+      float isLit2 = step(winRand2, litChance2);
+      float isHover2 = step(0.5, uHoverStrength) * (1.0 - abs(vDistrict - uHoverDistrict));
+      isLit2 = max(isLit2, isHover2 * inWin2);
+      eStr = isLit2 * inWin2 * min(1.3, 0.9 + 0.4 * uNight);
+      totalEmissiveRadiance += vec3(1.0, 0.816, 0.541) * eStr;`
+    );
+};
+buildingMat.customProgramCacheKey = () => "sleepless_windows_v1";
+
+// ─── CITY GENERATION ────────────────────────────────────────
+const BLOCK = 100;
+const buildingsData = []; // {x,z,w,d,h,color,district,seed,hasSetback,hasTank}
+const treeData = [];
+const carData = [];
+const lampData = [];
+
+// District membership
+function districtOf(x, z) {
+  let best = -1, bestD = 16;
+  PLACES.forEach((p, i) => {
+    const dx = x - p.anchor[0];
+    const dz = z - p.anchor[1];
+    const d = Math.sqrt(dx * dx + dz * dz);
+    if (d < bestD) { bestD = d; best = i; }
+  });
+  return best;
+}
+
+// Height by position
+function heightFor(x, z, district) {
+  const cx = 50, cz = 50;
+  const dist = Math.sqrt((x - cx) ** 2 + (z - cz) ** 2);
+  const edge = clamp(1 - dist / 55, 0, 1);
+  if (district === 2 || district === 4) { // Village, Night Market
+    return 8 + rand() * 8;
+  }
+  // Tower cluster near Theatre Row (55,50)
+  const tdx = x - 55, tdz = z - 50;
+  const tdist = Math.sqrt(tdx * tdx + tdz * tdz);
+  if (tdist < 14 && rand() > 0.35) {
+    return 40 + rand() * 35;
+  }
+  if (tdist < 22 && rand() > 0.55) {
+    return 28 + rand() * 25;
+  }
+  return 12 + rand() * 23 * edge + rand() * 5;
+}
+
+// Street grid: avenues every 20 (x), streets every 12 (z)
+const AVE_SPACING = 20;
+const ST_SPACING = 12;
+const ROAD_W = 2.5;
+const PAV_W = 0.6;
+
+function isRoad(x, z) {
+  const ax = ((x % AVE_SPACING) + AVE_SPACING) % AVE_SPACING;
+  const az = ((z % ST_SPACING) + ST_SPACING) % ST_SPACING;
+  return ax < ROAD_W / 2 || ax > AVE_SPACING - ROAD_W / 2 ||
+         az < ROAD_W / 2 || az > ST_SPACING - ROAD_W / 2;
+}
+
+// Generate lots
+const lots = [];
+for (let ax = 0; ax < BLOCK; ax += AVE_SPACING) {
+  for (let az = 0; az < BLOCK; az += ST_SPACING) {
+    // block interior
+    const bx0 = ax + ROAD_W / 2 + PAV_W;
+    const bx1 = ax + AVE_SPACING - ROAD_W / 2 - PAV_W;
+    const bz0 = az + ROAD_W / 2 + PAV_W;
+    const bz1 = az + ST_SPACING - ROAD_W / 2 - PAV_W;
+    if (bx1 <= bx0 || bz1 <= bz0) continue;
+
+    // two back-to-back rows
+    const midZ = (bz0 + bz1) / 2;
+    const rowDepth = (bz1 - bz0) / 2 - 0.3;
+
+    for (const [rz0, rz1] of [[bz0, midZ - 0.15], [midZ + 0.15, bz1]]) {
+      let cx = bx0;
+      while (cx < bx1 - 1.5) {
+        const w = 2.8 + rand() * 1.7;
+        if (cx + w > bx1) break;
+        // skip park area roughly
+        const mx = cx + w / 2;
+        const mz = (rz0 + rz1) / 2;
+        // park is 20x30 at (30,25) → roughly x 20-40, z 10-40
+        if (mx > 18 && mx < 42 && mz > 8 && mz < 42) {
+          cx += w + 0.4;
+          continue;
+        }
+        lots.push({
+          x: mx,
+          z: mz,
+          w: Math.min(w, bx1 - cx),
+          d: Math.abs(rz1 - rz0),
+          facing: rz0 < midZ ? 1 : -1
+        });
+        cx += w + 0.35 + rand() * 0.3;
+      }
+    }
+  }
+}
+
+// Merge some lots for towers near center
+lots.sort((a, b) => {
+  const da = (a.x - 55) ** 2 + (a.z - 50) ** 2;
+  const db = (b.x - 55) ** 2 + (b.z - 50) ** 2;
+  return da - db;
+});
+const merged = new Set();
+for (let i = 0; i < lots.length && merged.size < 8; i++) {
+  if (merged.has(i)) continue;
+  const a = lots[i];
+  const dist = Math.sqrt((a.x - 55) ** 2 + (a.z - 50) ** 2);
+  if (dist > 16) continue;
+  for (let j = i + 1; j < lots.length; j++) {
+    if (merged.has(j)) continue;
+    const b = lots[j];
+    if (Math.abs(a.z - b.z) < 1.5 && Math.abs(a.x - b.x) < a.w + b.w + 1) {
+      // merge
+      const nx = (a.x * a.w + b.x * b.w) / (a.w + b.w);
+      const nw = a.w + b.w + 0.3;
+      a.x = nx; a.w = nw;
+      merged.add(j);
+      break;
+    }
+  }
+}
+const finalLots = lots.filter((_, i) => !merged.has(i));
+
+// Buildings
+let tallest = 0;
+finalLots.forEach(lot => {
+  const dist = districtOf(lot.x, lot.z);
+  let h = heightFor(lot.x, lot.z, dist);
+  if (h > tallest) tallest = h;
+  const col = facadePalette[Math.floor(rand() * facadePalette.length)].clone();
+  col.offsetHSL((rand() - 0.5) * 0.04, (rand() - 0.5) * 0.06, (rand() - 0.5) * 0.05);
+  const hasSetback = h > 28 && rand() < 0.3;
+  const hasTank = h < 18 && rand() < 0.15;
+  const seed = rand();
+  buildingsData.push({
+    x: lot.x - 50,
+    z: lot.z - 50,
+    w: lot.w,
+    d: lot.d,
+    h,
+    color: col,
+    district: dist,
+    seed,
+    hasSetback,
+    hasTank
+  });
+});
+
+// Park trees
+for (let i = 0; i < 120; i++) {
+  const px = 20 + rand() * 20;
+  const pz = 10 + rand() * 30;
+  // keep out of pond center
+  const dx = px - 30, dz = pz - 25;
+  if (dx * dx + dz * dz < 12) continue;
+  treeData.push({
+    x: px - 50,
+    z: pz - 50,
+    s: 0.7 + rand() * 0.6,
+    kind: rand() > 0.4 ? 0 : 1,
+    shade: rand() > 0.5 ? 0 : 1
+  });
+}
+
+// Street trees along avenues
+for (let ax = 0; ax <= BLOCK; ax += AVE_SPACING) {
+  for (let z = 4; z < BLOCK; z += 7 + rand() * 3) {
+    if (ax > 18 && ax < 42 && z > 8 && z < 42) continue;
+    treeData.push({
+      x: ax - 50 + (rand() - 0.5) * 1.2,
+      z: z - 50,
+      s: 0.5 + rand() * 0.35,
+      kind: 0,
+      shade: rand() > 0.5 ? 0 : 1
+    });
+  }
+}
+
+// Cars
+const carColors = [0x3A3D42, 0xC9C2B5, 0x5E6670, 0x8A5A44, 0xF7B21A, 0x2E5868];
+for (let i = 0; i < 60; i++) {
+  const onAve = rand() > 0.45;
+  let x, z, rot;
+  if (onAve) {
+    const ax = Math.floor(rand() * 6) * AVE_SPACING;
+    x = ax + (rand() - 0.5) * 1.4;
+    z = rand() * BLOCK;
+    rot = Math.PI / 2 * (rand() > 0.5 ? 1 : -1);
+  } else {
+    const az = Math.floor(rand() * 9) * ST_SPACING;
+    z = az + (rand() - 0.5) * 1.4;
+    x = rand() * BLOCK;
+    rot = rand() > 0.5 ? 0 : Math.PI;
+  }
+  if (x > 18 && x < 42 && z > 8 && z < 42) continue;
+  const col = rand() < 0.33 ? 0xF7B21A : carColors[Math.floor(rand() * (carColors.length - 1))];
+  carData.push({ x: x - 50, z: z - 50, rot, color: col });
+}
+
+// Street lamps every 8 units on avenues
+for (let ax = 0; ax <= BLOCK; ax += AVE_SPACING) {
+  for (let z = 4; z < BLOCK; z += 8) {
+    lampData.push({ x: ax - 50 + ROAD_W / 2 + 0.3, z: z - 50 });
+    lampData.push({ x: ax - 50 - ROAD_W / 2 - 0.3, z: z - 50 });
+  }
+}
+
+// ─── MESHES ─────────────────────────────────────────────────
+const cityRoot = new THREE.Group();
+cityGroup.add(cityRoot);
+
+// Base / earth
+const baseGeo = new THREE.BoxGeometry(BLOCK, 6, BLOCK);
+const baseMat = new THREE.MeshStandardMaterial({ color: 0x463A31, roughness: 0.95 });
+const base = new THREE.Mesh(baseGeo, baseMat);
+base.position.y = -3;
+base.receiveShadow = true;
+cityRoot.add(base);
+
+// Layered earth sides (simple: colored bands as extra boxes)
+const bandColors = [0x6B5848, 0x57483C, 0x463A31];
+for (let i = 0; i < 3; i++) {
+  const band = new THREE.Mesh(
+    new THREE.BoxGeometry(BLOCK + 0.05, 1.7, BLOCK + 0.05),
+    new THREE.MeshStandardMaterial({ color: bandColors[i], roughness: 0.95 })
+  );
+  band.position.y = -5.15 + i * 1.7;
+  cityRoot.add(band);
+}
+// Dark stone strip at top
+const stone = new THREE.Mesh(
+  new THREE.BoxGeometry(BLOCK + 0.08, 1, BLOCK + 0.08),
+  new THREE.MeshStandardMaterial({ color: 0x2A2520, roughness: 0.8 })
+);
+stone.position.y = -0.5;
+cityRoot.add(stone);
+
+// Street surface
+const streetGeo = new THREE.PlaneGeometry(BLOCK, BLOCK);
+const streetMat = new THREE.MeshStandardMaterial({ color: 0x3A3D42, roughness: 0.9 });
+const street = new THREE.Mesh(streetGeo, streetMat);
+street.rotation.x = -Math.PI / 2;
+street.position.y = 0.01;
+street.receiveShadow = true;
+cityRoot.add(street);
+
+// Pavements (simplified as grid of thin planes)
+const pavMat = new THREE.MeshStandardMaterial({ color: 0xB0A89A, roughness: 0.85 });
+for (let ax = 0; ax <= BLOCK; ax += AVE_SPACING) {
+  for (const side of [-1, 1]) {
+    const p = new THREE.Mesh(
+      new THREE.PlaneGeometry(PAV_W, BLOCK),
+      pavMat
+    );
+    p.rotation.x = -Math.PI / 2;
+    p.position.set(ax - 50 + side * (ROAD_W / 2 + PAV_W / 2), 0.02, 0);
+    p.receiveShadow = true;
+    cityRoot.add(p);
+  }
+}
+for (let az = 0; az <= BLOCK; az += ST_SPACING) {
+  for (const side of [-1, 1]) {
+    const p = new THREE.Mesh(
+      new THREE.PlaneGeometry(BLOCK, PAV_W),
+      pavMat
+    );
+    p.rotation.x = -Math.PI / 2;
+    p.position.set(0, 0.02, az - 50 + side * (ROAD_W / 2 + PAV_W / 2));
+    p.receiveShadow = true;
+    cityRoot.add(p);
+  }
+}
+
+// River (south edge, z positive in our shifted coords → south is +z? 
+// Origin NW: x+ east, z+ south. South edge z ≈ 50 (local)
+const riverW = 18;
+const river = new THREE.Mesh(
+  new THREE.BoxGeometry(BLOCK + 4, 0.3, riverW),
+  new THREE.MeshStandardMaterial({
+    color: 0x2E5868,
+    roughness: 0.25,
+    metalness: 0.1
+  })
+);
+river.position.set(0, -3, 50 + riverW / 2 - 2);
+cityRoot.add(river);
+
+// Embankment
+const emb = new THREE.Mesh(
+  new THREE.BoxGeometry(BLOCK + 2, 2.5, 1.2),
+  new THREE.MeshStandardMaterial({ color: 0x5A5348, roughness: 0.85 })
+);
+emb.position.set(0, -1.2, 50 - 0.2);
+cityRoot.add(emb);
+
+// Park
+const park = new THREE.Mesh(
+  new THREE.PlaneGeometry(20, 30),
+  new THREE.MeshStandardMaterial({ color: 0x5E7A4A, roughness: 0.9 })
+);
+park.rotation.x = -Math.PI / 2;
+park.position.set(30 - 50, 0.03, 25 - 50);
+park.receiveShadow = true;
+cityRoot.add(park);
+
+// Pond
+const pond = new THREE.Mesh(
+  new THREE.CircleGeometry(3.2, 24),
+  new THREE.MeshStandardMaterial({ color: 0x2E5868, roughness: 0.3, metalness: 0.15 })
+);
+pond.rotation.x = -Math.PI / 2;
+pond.position.set(30 - 50, 0.05, 25 - 50);
+cityRoot.add(pond);
+
+// Park paths
+const pathMat = new THREE.MeshStandardMaterial({ color: 0xC9C2B5, roughness: 0.85 });
+[[0, 0, 1.2, 28], [0, 0, 18, 1.2]].forEach(([ox, oz, w, d]) => {
+  const path = new THREE.Mesh(new THREE.PlaneGeometry(w, d), pathMat);
+  path.rotation.x = -Math.PI / 2;
+  path.position.set(30 - 50 + ox, 0.04, 25 - 50 + oz);
+  cityRoot.add(path);
+});
+
+// Bridge
+const bridgeGroup = new THREE.Group();
+cityRoot.add(bridgeGroup);
+const bridgeMat = new THREE.MeshStandardMaterial({ color: 0x6B6560, roughness: 0.7 });
+const towerMat = new THREE.MeshStandardMaterial({ color: 0x5A5348, roughness: 0.8 });
+
+// Two towers
+[-6, 6].forEach(ox => {
+  const t = new THREE.Mesh(new THREE.BoxGeometry(2.2, 22, 2.2), towerMat);
+  t.position.set(50 - 8 + ox, 11, 50 + 2);
+  t.castShadow = true;
+  bridgeGroup.add(t);
+  // top cross
+  const cross = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.2, 3.5), towerMat);
+  cross.position.set(50 - 8 + ox, 21, 50 + 2);
+  bridgeGroup.add(cross);
+});
+
+// Deck
+const deck = new THREE.Mesh(new THREE.BoxGeometry(4, 0.6, 22), bridgeMat);
+deck.position.set(50 - 2, 8, 50 + 10);
+deck.castShadow = true;
+bridgeGroup.add(deck);
+
+// Cables (simple tubes)
+function cableCurve(side) {
+  const pts = [];
+  for (let i = 0; i <= 20; i++) {
+    const t = i / 20;
+    const z = 50 + 2 + t * 18;
+    const y = 20 - Math.sin(t * Math.PI) * 10;
+    const x = 50 - 8 + side * 6;
+    pts.push(new THREE.Vector3(x, y, z));
+  }
+  return new THREE.CatmullRomCurve3(pts);
+}
+[-1, 1].forEach(side => {
+  const curve = cableCurve(side);
+  const tube = new THREE.Mesh(
+    new THREE.TubeGeometry(curve, 24, 0.12, 6, false),
+    new THREE.MeshStandardMaterial({ color: 0x2A2520, roughness: 0.5, metalness: 0.4 })
+  );
+  bridgeGroup.add(tube);
+  // hangers
+  for (let i = 2; i < 18; i++) {
+    const t = i / 20;
+    const p = curve.getPoint(t);
+    const hanger = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.04, 0.04, p.y - 8.3, 4),
+      new THREE.MeshStandardMaterial({ color: 0x3A3530 })
+    );
+    hanger.position.set(p.x, (p.y + 8.3) / 2, p.z);
+    bridgeGroup.add(hanger);
+  }
+});
+
+// Billboard panels on Theatre Row
+const billboardColors = [0xE74C3C, 0x3498DB, 0xF1C40F, 0x9B59B6, 0x1ABC9C];
+const billboards = [];
+buildingsData.forEach((b, i) => {
+  if (b.district !== 3 || b.h < 20) return;
+  if (rand() > 0.4) return;
+  const panel = new THREE.Mesh(
+    new THREE.PlaneGeometry(b.w * 0.7, 3 + rand() * 2),
+    new THREE.MeshStandardMaterial({
+      color: billboardColors[Math.floor(rand() * billboardColors.length)],
+      emissive: 0x000000,
+      emissiveIntensity: 0,
+      roughness: 0.4
+    })
+  );
+  panel.position.set(b.x, 6 + rand() * 4, b.z + b.d / 2 + 0.05);
+  panel.userData.district = 3;
+  cityRoot.add(panel);
+  billboards.push(panel);
+});
+
+// Lanterns for Night Market
+const lanterns = [];
+const lanMat = new THREE.MeshStandardMaterial({
+  color: 0xFF5A3A,
+  emissive: 0xFF5A3A,
+  emissiveIntensity: 0
+});
+for (let i = 0; i < 18; i++) {
+  const lan = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 6), lanMat.clone());
+  lan.position.set(
+    80 - 50 + (rand() - 0.5) * 8,
+    5 + rand() * 2,
+    30 - 50 + i * 0.9 - 8
+  );
+  lan.userData.district = 4;
+  cityRoot.add(lan);
+  lanterns.push(lan);
+}
+
+// Instanced buildings
+const maxB = buildingsData.length;
+const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+boxGeo.translate(0, 0.5, 0); // pivot at base
+const buildingMesh = new THREE.InstancedMesh(boxGeo, buildingMat, maxB + 80); // extra for setbacks
+buildingMesh.castShadow = true;
+buildingMesh.receiveShadow = true;
+buildingMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+
+// Instance attributes for color, district, seed
+const colorAttr = new Float32Array(maxB * 3);
+const distAttr = new Float32Array(maxB);
+const seedAttr = new Float32Array(maxB);
+const dummy = new THREE.Object3D();
+let bCount = 0;
+const setbackMeshes = [];
+
+buildingsData.forEach((b, i) => {
+  dummy.position.set(b.x, 0, b.z);
+  dummy.scale.set(b.w, b.h, b.d);
+  dummy.rotation.set(0, 0, 0);
+  dummy.updateMatrix();
+  buildingMesh.setMatrixAt(bCount, dummy.matrix);
+  colorAttr[bCount * 3] = b.color.r;
+  colorAttr[bCount * 3 + 1] = b.color.g;
+  colorAttr[bCount * 3 + 2] = b.color.b;
+  distAttr[bCount] = b.district >= 0 ? b.district : 0;
+  seedAttr[bCount] = b.seed;
+  b.instanceId = bCount;
+  bCount++;
+
+  if (b.hasSetback) {
+    const sh = b.h * 0.22;
+    dummy.position.set(b.x, b.h, b.z);
+    dummy.scale.set(b.w * 0.7, sh, b.d * 0.7);
+    dummy.updateMatrix();
+    buildingMesh.setMatrixAt(bCount, dummy.matrix);
+    colorAttr[bCount * 3] = b.color.r * 0.95;
+    colorAttr[bCount * 3 + 1] = b.color.g * 0.95;
+    colorAttr[bCount * 3 + 2] = b.color.b * 0.95;
+    distAttr[bCount] = b.district >= 0 ? b.district : 0;
+    seedAttr[bCount] = b.seed + 0.5;
+    b.setbackId = bCount;
+    bCount++;
+  }
+  // thin roof slab
+  dummy.position.set(b.x, b.h + (b.hasSetback ? b.h * 0.22 : 0), b.z);
+  dummy.scale.set(b.w * 1.05, 0.25, b.d * 1.05);
+  dummy.updateMatrix();
+  // skip storing roof as separate for simplicity – bake into height slightly
+});
+
+buildingMesh.count = bCount;
+buildingMesh.geometry.setAttribute("instanceColor2", new THREE.InstancedBufferAttribute(colorAttr, 3));
+buildingMesh.geometry.setAttribute("instanceDistrict", new THREE.InstancedBufferAttribute(distAttr, 1));
+buildingMesh.geometry.setAttribute("instanceSeed", new THREE.InstancedBufferAttribute(seedAttr, 1));
+cityRoot.add(buildingMesh);
+
+// Spires on tallest three
+const tallSorted = [...buildingsData].sort((a, b) => b.h - a.h).slice(0, 3);
+tallSorted.forEach((b, i) => {
+  if (i === 0) {
+    const cone = new THREE.Mesh(
+      new THREE.ConeGeometry(b.w * 0.25, 8, 4),
+      new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.7 })
+    );
+    cone.position.set(b.x, b.h + 4, b.z);
+    cone.castShadow = true;
+    cityRoot.add(cone);
+    b.spire = cone;
+  } else {
+    const steps = new THREE.Group();
+    for (let s = 0; s < 3; s++) {
+      const box = new THREE.Mesh(
+        new THREE.BoxGeometry(b.w * (0.5 - s * 0.12), 2.2, b.d * (0.5 - s * 0.12)),
+        new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.7 })
+      );
+      box.position.y = s * 2.2;
+      steps.add(box);
+    }
+    steps.position.set(b.x, b.h, b.z);
+    cityRoot.add(steps);
+    b.spire = steps;
+  }
+});
+
+// Water tanks
+buildingsData.forEach(b => {
+  if (!b.hasTank) return;
+  const tank = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.6, 0.6, 1.4, 8),
+    new THREE.MeshStandardMaterial({ color: 0x5E6670, roughness: 0.6 })
+  );
+  tank.position.set(b.x + b.w * 0.2, b.h + 0.7, b.z + b.d * 0.2);
+  cityRoot.add(tank);
+});
+
+// Trees instanced
+const trunkGeo = new THREE.CylinderGeometry(0.12, 0.18, 1.2, 5);
+trunkGeo.translate(0, 0.6, 0);
+const crownGeo = new THREE.ConeGeometry(0.9, 2.2, 6);
+crownGeo.translate(0, 2.0, 0);
+const sphereGeo = new THREE.SphereGeometry(1.0, 6, 5);
+sphereGeo.translate(0, 1.8, 0);
+
+const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4A3B2A, roughness: 0.9 });
+const greenA = new THREE.MeshStandardMaterial({ color: 0x4A7A3A, roughness: 0.85 });
+const greenB = new THREE.MeshStandardMaterial({ color: 0x3D6B32, roughness: 0.85 });
+
+const treeTrunks = new THREE.InstancedMesh(trunkGeo, trunkMat, treeData.length);
+const treeCrowns = new THREE.InstancedMesh(crownGeo, greenA, treeData.length);
+const treeSpheres = new THREE.InstancedMesh(sphereGeo, greenB, treeData.length);
+treeTrunks.castShadow = true;
+treeCrowns.castShadow = true;
+treeSpheres.castShadow = true;
+
+treeData.forEach((t, i) => {
+  dummy.position.set(t.x, 0, t.z);
+  dummy.scale.set(t.s, t.s, t.s);
+  dummy.rotation.set(0, rand() * Math.PI * 2, 0);
+  dummy.updateMatrix();
+  treeTrunks.setMatrixAt(i, dummy.matrix);
+  if (t.kind === 0) {
+    treeCrowns.setMatrixAt(i, dummy.matrix);
+    dummy.scale.set(0, 0, 0);
+    dummy.updateMatrix();
+    treeSpheres.setMatrixAt(i, dummy.matrix);
+  } else {
+    treeSpheres.setMatrixAt(i, dummy.matrix);
+    dummy.scale.set(0, 0, 0);
+    dummy.updateMatrix();
+    treeCrowns.setMatrixAt(i, dummy.matrix);
+  }
+});
+cityRoot.add(treeTrunks, treeCrowns, treeSpheres);
+
+// Cars instanced
+const carGeo = new THREE.BoxGeometry(1.8, 0.55, 0.9);
+carGeo.translate(0, 0.3, 0);
+const carMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0.2 });
+const cars = new THREE.InstancedMesh(carGeo, carMat, carData.length);
+cars.castShadow = true;
+const carColorArr = new Float32Array(carData.length * 3);
+carData.forEach((c, i) => {
+  dummy.position.set(c.x, 0, c.z);
+  dummy.rotation.set(0, c.rot, 0);
+  dummy.scale.set(1, 1, 1);
+  dummy.updateMatrix();
+  cars.setMatrixAt(i, dummy.matrix);
+  const col = new THREE.Color(c.color);
+  carColorArr[i * 3] = col.r;
+  carColorArr[i * 3 + 1] = col.g;
+  carColorArr[i * 3 + 2] = col.b;
+});
+cars.instanceColor = new THREE.InstancedBufferAttribute(carColorArr, 3);
+cityRoot.add(cars);
+
+// Street lamps + glow sprites
+const lampGeo = new THREE.CylinderGeometry(0.08, 0.1, 4.5, 5);
+lampGeo.translate(0, 2.25, 0);
+const lampMat = new THREE.MeshStandardMaterial({ color: 0x3A3D42, roughness: 0.7 });
+const lamps = new THREE.InstancedMesh(lampGeo, lampMat, lampData.length);
+const glowTex = (() => {
+  const c = document.createElement("canvas");
+  c.width = 64; c.height = 64;
+  const ctx = c.getContext("2d");
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, "rgba(255,201,138,0.55)");
+  g.addColorStop(0.4, "rgba(255,201,138,0.2)");
+  g.addColorStop(1, "rgba(255,201,138,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  return tex;
+})();
+const glowMat = new THREE.SpriteMaterial({
+  map: glowTex,
+  color: 0xFFC98A,
+  transparent: true,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+  opacity: 0
+});
+const glows = [];
+lampData.forEach((l, i) => {
+  dummy.position.set(l.x, 0, l.z);
+  dummy.scale.set(1, 1, 1);
+  dummy.rotation.set(0, 0, 0);
+  dummy.updateMatrix();
+  lamps.setMatrixAt(i, dummy.matrix);
+  const spr = new THREE.Sprite(glowMat.clone());
+  spr.position.set(l.x, 4.6, l.z);
+  spr.scale.set(5, 5, 1);
+  cityRoot.add(spr);
+  glows.push(spr);
+});
+cityRoot.add(lamps);
+
+// Head emissive for lamps
+const lampHeadGeo = new THREE.SphereGeometry(0.18, 6, 4);
+const lampHeadMat = new THREE.MeshStandardMaterial({
+  color: 0xFFC98A,
+  emissive: 0xFFC98A,
+  emissiveIntensity: 0
+});
+const lampHeads = new THREE.InstancedMesh(lampHeadGeo, lampHeadMat, lampData.length);
+lampData.forEach((l, i) => {
+  dummy.position.set(l.x, 4.5, l.z);
+  dummy.scale.set(1, 1, 1);
+  dummy.updateMatrix();
+  lampHeads.setMatrixAt(i, dummy.matrix);
+});
+cityRoot.add(lampHeads);
+
+// ─── STATE ──────────────────────────────────────────────────
+let hour = 13;
+let angle = hourToAngle(13); // start mid-build at 1 PM
+let targetAngle = angle;
+let angleVel = 0;
+let dragging = false;
+let lastMX = 0;
+let lastDragT = 0;
+let autoDrift = true;
+let lastInteract = 0;
+let hoverDistrict = -1;
+let hoverStrength = 0;
+let mode = "orbit"; // orbit | diving | landed | rising
+let diveT = 0;
+let diveFrom = null;
+let diveTo = null;
+let currentPlace = -1;
+let buildPhase = reducedMotion ? 1 : 0; // 0 building, 1 done
+let buildTime = 0;
+let hurry = 1;
+let uiFade = 1;
+let labelOpacity = 0;
+
+const BUILD_DURATION = 6;
+
+// Building rise data
+buildingsData.forEach(b => {
+  const edgeDist = Math.min(
+    Math.abs(b.x + 50),
+    Math.abs(b.x - 50),
+    Math.abs(b.z + 50),
+    Math.abs(b.z - 50)
+  );
+  const edgeFactor = 1 - clamp(edgeDist / 50, 0, 1);
+  b.riseStart = 0.35 + 1.15 * edgeFactor + rand() * 0.28 + 0.55 * (b.h / tallest);
+  b.riseDur = 0.75 + 0.012 * b.h;
+  b.rise = 0;
+});
+
+// ─── INTERACTION ────────────────────────────────────────────
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+
+function setPointer(e) {
+  pointer.x = (e.clientX / innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / innerHeight) * 2 + 1;
+}
+
+renderer.domElement.addEventListener("pointerdown", e => {
+  if (mode !== "orbit") return;
+  dragging = true;
+  lastMX = e.clientX;
+  lastDragT = performance.now();
+  angleVel = 0;
+  autoDrift = false;
+  lastInteract = performance.now();
+  if (buildPhase < 1) hurry = 4;
+});
+window.addEventListener("pointerup", () => { dragging = false; });
+window.addEventListener("pointermove", e => {
+  if (dragging && mode === "orbit") {
+    const dx = e.clientX - lastMX;
+    const dt = Math.max(1, performance.now() - lastDragT);
+    const deg = (dx / innerWidth) * 150;
+    angle += deg * Math.PI / 180;
+    angleVel = (deg * Math.PI / 180) / (dt / 1000);
+    lastMX = e.clientX;
+    lastDragT = performance.now();
+    lastInteract = performance.now();
+  }
+  setPointer(e);
+  if (mode === "orbit") {
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObject(buildingMesh);
+    if (hits.length > 0) {
+      const id = hits[0].instanceId;
+      const dist = distAttr[id];
+      hoverDistrict = dist;
+      renderer.domElement.style.cursor = "pointer";
+    } else {
+      // check labels
+      let overLabel = false;
+      labels.forEach((el, i) => {
+        const r = el.getBoundingClientRect();
+        if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+          hoverDistrict = i;
+          overLabel = true;
+        }
+      });
+      if (!overLabel) {
+        hoverDistrict = -1;
+        renderer.domElement.style.cursor = "grab";
+      } else {
+        renderer.domElement.style.cursor = "pointer";
+      }
+    }
+  }
+  if (mode === "landed") {
+    // gentle look-around handled in update
+  }
+});
+renderer.domElement.addEventListener("click", e => {
+  if (mode !== "orbit" || buildPhase < 0.9) return;
+  setPointer(e);
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObject(buildingMesh);
+  let dist = -1;
+  if (hits.length > 0) dist = distAttr[hits[0].instanceId];
+  labels.forEach((el, i) => {
+    const r = el.getBoundingClientRect();
+    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+      dist = i;
+    }
+  });
+  if (dist >= 0) startDive(dist);
+});
+
+window.addEventListener("wheel", e => {
+  if (mode === "orbit") {
+    const step = Math.sign(e.deltaY) * 15 * Math.PI / 180;
+    targetAngle = angle + step;
+    angleVel = 0;
+    lastInteract = performance.now();
+    if (buildPhase < 1) hurry = 4;
+  } else if (mode === "landed" && e.deltaY < 0) {
+    flyOut();
+  }
+}, { passive: true });
+
+window.addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    const step = (e.key === "ArrowLeft" ? 1 : -1) * 15 * Math.PI / 180;
+    targetAngle = angle + step;
+    angleVel = 0;
+    lastInteract = performance.now();
+  }
+  if (e.key === "Escape" && (mode === "landed" || mode === "diving")) flyOut();
+});
+
+// Ruler drag
+let rulerDragging = false;
+rulerEl.addEventListener("pointerdown", e => {
+  rulerDragging = true;
+  autoDrift = false;
+  lastInteract = performance.now();
+  const rect = rulerEl.getBoundingClientRect();
+  const t = (e.clientX - rect.left) / rect.width;
+  // center is current hour; map
+  const centerH = angleToHour(angle);
+  const newH = centerH + (t - 0.5) * 24;
+  angle = hourToAngle(newH);
+  targetAngle = angle;
+});
+window.addEventListener("pointerup", () => { rulerDragging = false; });
+window.addEventListener("pointermove", e => {
+  if (!rulerDragging) return;
+  const rect = rulerEl.getBoundingClientRect();
+  const t = (e.clientX - rect.left) / rect.width;
+  const centerH = angleToHour(angle);
+  // incremental
+  const dx = e.movementX / rect.width * 24;
+  angle = hourToAngle(wrapHour(angleToHour(angle) - dx));
+  targetAngle = angle;
+  lastInteract = performance.now();
+});
+
+document.getElementById("btn-back").addEventListener("click", flyOut);
+document.getElementById("btn-next").addEventListener("click", () => {
+  const next = (currentPlace + 1) % PLACES.length;
+  startDive(next, true);
+});
+
+// ─── DIVE ───────────────────────────────────────────────────
+function diveCameraFor(placeIdx) {
+  const p = PLACES[placeIdx];
+  const ax = p.anchor[0] - 50;
+  const az = p.anchor[1] - 50;
+  // tallest roof in district
+  let maxH = 16;
+  buildingsData.forEach(b => {
+    if (b.district === placeIdx && b.h > maxH) maxH = b.h;
+  });
+  const height = maxH + 10;
+  let camPos, lookAt;
+
+  if (placeIdx === 0) { // Bridge – from over river
+    camPos = new THREE.Vector3(ax + 8, 12, az + 22);
+    lookAt = new THREE.Vector3(ax - 5, 6, az - 8);
+  } else if (placeIdx === 1) { // Park
+    camPos = new THREE.Vector3(ax - 12, height * 0.7, az - 8);
+    lookAt = new THREE.Vector3(ax + 5, 4, az + 10);
+  } else if (placeIdx === 2) { // Village
+    camPos = new THREE.Vector3(ax - 18, height, az);
+    lookAt = new THREE.Vector3(ax + 10, 4, az);
+  } else if (placeIdx === 3) { // Theatre Row
+    camPos = new THREE.Vector3(ax, height, az + 22);
+    lookAt = new THREE.Vector3(ax, 8, az - 5);
+  } else { // Night Market
+    camPos = new THREE.Vector3(ax - 5, height, az + 20);
+    lookAt = new THREE.Vector3(ax, 5, az - 5);
+  }
+  return { camPos, lookAt, fov: 40, height };
+}
+
+function startDive(idx, fromNext = false) {
+  currentPlace = idx;
+  const p = PLACES[idx];
+  // first rotate to place hour
+  const targetH = p.hour;
+  const curH = angleToHour(angle);
+  let dh = targetH - curH;
+  if (dh > 12) dh -= 24;
+  if (dh < -12) dh += 24;
+  const rotDur = Math.min(1.3, Math.abs(dh) / 8);
+
+  mode = "diving";
+  diveT = 0;
+  const end = diveCameraFor(idx);
+  diveFrom = {
+    pos: camera.position.clone(),
+    target: new THREE.Vector3(0, 8, 0),
+    fov: camera.fov,
+    angle: angle,
+    hourTarget: hourToAngle(targetH)
+  };
+  diveTo = {
+    pos: end.camPos,
+    target: end.lookAt,
+    fov: end.fov,
+    angle: hourToAngle(targetH)
+  };
+  diveFrom.rotDur = rotDur;
+  diveFrom.totalDur = rotDur + 2.3;
+  if (reducedMotion) diveFrom.totalDur = rotDur + 1.2;
+
+  // show card after land
+  updateCard(idx);
+}
+
+function flyOut() {
+  mode = "rising";
+  diveT = 0;
+  diveFrom = {
+    pos: camera.position.clone(),
+    target: camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(20).add(camera.position),
+    fov: camera.fov,
+    angle: angle
+  };
+  // keep current angle / hour
+  const orbitPos = new THREE.Vector3(
+    Math.sin(angle) * CAM_DIST * 0, // camera fixed, city rotates
+    CAM_BASE_POS.y,
+    CAM_BASE_POS.z
+  );
+  // camera stays put; we just animate FOV and a slight pull back feel via target
+  diveTo = {
+    pos: CAM_BASE_POS.clone(),
+    target: new THREE.Vector3(0, 8, 0),
+    fov: 20.4,
+    angle: angle
+  };
+  diveFrom.totalDur = reducedMotion ? 1.2 : 2.3;
+  cardEl.classList.remove("visible");
+  currentPlace = -1;
+}
+
+function updateCard(idx) {
+  const p = PLACES[idx];
+  const f = formatHour(p.hour);
+  document.getElementById("card-hour").textContent = `${f.time} ${f.ampm}`;
+  document.getElementById("card-name").textContent = p.name;
+  document.getElementById("card-line").textContent = p.line;
+  const facts = document.getElementById("card-facts");
+  facts.innerHTML = p.facts.map(([l, v]) =>
+    `<div><div class="fact-label">${l}</div><div class="fact-value">${v}</div></div>`
+  ).join("");
+  const next = PLACES[(idx + 1) % PLACES.length];
+  document.getElementById("btn-next").textContent = `Next: ${next.name}`;
+}
+
+// ─── UPDATE LOOP ────────────────────────────────────────────
+let lastT = performance.now();
+
+function update(now) {
+  let dt = (now - lastT) / 1000;
+  dt = clamp(dt, 0, 0.05);
+  lastT = now;
+
+  // Build-up
+  if (buildPhase < 1) {
+    buildTime += dt * hurry;
+    const t = buildTime;
+
+    // Title letters
+    titleEl.querySelectorAll("span").forEach((s, i) => {
+      const start = i * 0.06;
+      const local = clamp((t - start) / 0.5, 0, 1);
+      const e = easeOutCubic(local);
+      s.style.transform = `translateY(${(1 - e) * 120}%)`;
+      s.style.opacity = e;
+    });
+
+    // Block rise
+    const blockT = clamp((t - 0) / 1.15, 0, 1);
+    const blockE = 1 - Math.pow(1 - blockT, 3); // approx cubic-bezier .16,1,.3,1
+    cityRoot.position.y = lerp(-40, 0, blockE);
+
+    // Buildings rise
+    buildingsData.forEach(b => {
+      const local = clamp((t - b.riseStart) / b.riseDur, 0, 1);
+      b.rise = easeOut4(local);
+    });
+    // apply scales
+    let idx = 0;
+    buildingsData.forEach(b => {
+      dummy.position.set(b.x, 0, b.z);
+      dummy.scale.set(b.w, b.h * Math.max(0.001, b.rise), b.d);
+      dummy.updateMatrix();
+      buildingMesh.setMatrixAt(b.instanceId, dummy.matrix);
+      if (b.setbackId !== undefined) {
+        dummy.position.set(b.x, b.h * b.rise, b.z);
+        dummy.scale.set(b.w * 0.7, b.h * 0.22 * b.rise, b.d * 0.7);
+        dummy.updateMatrix();
+        buildingMesh.setMatrixAt(b.setbackId, dummy.matrix);
+      }
+      if (b.spire) b.spire.scale.setScalar(b.rise);
+    });
+    buildingMesh.instanceMatrix.needsUpdate = true;
+
+    // Trees / cars pop
+    treeData.forEach((t, i) => {
+      const near = buildingsData.reduce((m, b) => {
+        const d = Math.hypot(b.x - t.x, b.z - t.z);
+        return d < m ? d : m;
+      }, 999);
+      const nearest = buildingsData.find(b => Math.hypot(b.x - t.x, b.z - t.z) < 8) || buildingsData[0];
+      const st = nearest ? nearest.riseStart : 1;
+      const local = clamp((t - st) / 0.3, 0, 1);
+      const s = easeOutCubic(local) * t.s;
+      dummy.position.set(t.x, 0, t.z);
+      dummy.scale.set(s, s, s);
+      dummy.updateMatrix();
+      treeTrunks.setMatrixAt(i, dummy.matrix);
+      if (t.kind === 0) {
+        treeCrowns.setMatrixAt(i, dummy.matrix);
+      } else {
+        treeSpheres.setMatrixAt(i, dummy.matrix);
+      }
+    });
+    treeTrunks.instanceMatrix.needsUpdate = true;
+    treeCrowns.instanceMatrix.needsUpdate = true;
+    treeSpheres.instanceMatrix.needsUpdate = true;
+
+    carData.forEach((c, i) => {
+      const nearest = buildingsData.find(b => Math.hypot(b.x - c.x, b.z - c.z) < 10) || buildingsData[0];
+      const st = nearest ? nearest.riseStart : 1;
+      const local = clamp((t - st) / 0.3, 0, 1);
+      const s = easeOutCubic(local);
+      dummy.position.set(c.x, 0, c.z);
+      dummy.rotation.set(0, c.rot, 0);
+      dummy.scale.set(s, s, s);
+      dummy.updateMatrix();
+      cars.setMatrixAt(i, dummy.matrix);
+    });
+    cars.instanceMatrix.needsUpdate = true;
+
+    // Bridge extend
+    const bridgeT = clamp((t - 1.5) / 1.2, 0, 1);
+    bridgeGroup.scale.set(1, 1, easeOutCubic(bridgeT));
+
+    // City turn during build 1 PM → 8 PM over 5 s from 0.35
+    if (t > 0.35) {
+      const turnT = clamp((t - 0.35) / 5, 0, 1);
+      const turnE = easeInOut(turnT);
+      const fromA = hourToAngle(13);
+      const toA = hourToAngle(20);
+      angle = lerp(fromA, toA, turnE);
+      targetAngle = angle;
+    }
+
+    // Labels
+    if (t > 4.6) {
+      labels.forEach((el, i) => {
+        const local = clamp((t - 4.6 - i * 0.12) / 0.25, 0, 1);
+        const e = easeOutCubic(local);
+        el.style.opacity = e;
+        el.style.transform = `translate(-50%, -100%) scale(${lerp(0.8, 1, e)})`;
+      });
+      labelOpacity = 1;
+    }
+
+    if (t >= BUILD_DURATION) {
+      buildPhase = 1;
+      cityRoot.position.y = 0;
+      buildingsData.forEach(b => { b.rise = 1; });
+      bridgeGroup.scale.set(1, 1, 1);
+      labelOpacity = 1;
+      labels.forEach(el => { el.style.opacity = 1; el.style.transform = "translate(-50%, -100%) scale(1)"; });
+    }
+  }
+
+  // Orbit controls
+  if (mode === "orbit" && buildPhase >= 1) {
+    // glide
+    if (!dragging && !rulerDragging) {
+      angle += angleVel * dt;
+      angleVel *= Math.pow(0.96, dt * 60); // 4% per frame at 60fps
+      if (Math.abs(angleVel) < 0.0001) angleVel = 0;
+    }
+    // ease toward targetAngle from keys/wheel
+    if (Math.abs(targetAngle - angle) > 0.001 && !dragging) {
+      angle = lerp(angle, targetAngle, 1 - Math.pow(0.001, dt));
+    }
+    // auto drift
+    if (!reducedMotion && autoDrift && performance.now() - lastInteract > 3500) {
+      angle += (1.6 * Math.PI / 180) * dt;
+    }
+  }
+
+  hour = angleToHour(angle);
+  cityGroup.rotation.y = angle;
+
+  // Hover fade
+  const targetHover = hoverDistrict >= 0 ? 1 : 0;
+  hoverStrength = lerp(hoverStrength, targetHover, 1 - Math.pow(0.001, dt * (targetHover ? 8 : 4)));
+
+  // Dive / rise
+  if (mode === "diving" || mode === "rising") {
+    diveT += dt;
+    const total = diveFrom.totalDur;
+    const t = clamp(diveT / total, 0, 1);
+    const e = easeInOut(t);
+
+    if (mode === "diving") {
+      // first rotate
+      const rotDur = diveFrom.rotDur || 0;
+      if (diveT < rotDur) {
+        const rt = clamp(diveT / rotDur, 0, 1);
+        angle = lerp(diveFrom.angle, diveTo.angle, easeInOut(rt));
+      } else {
+        angle = diveTo.angle;
+        const dt2 = (diveT - rotDur) / (total - rotDur);
+        const e2 = easeInOut(clamp(dt2, 0, 1));
+        // log distance interpolation
+        const fromDist = diveFrom.pos.distanceTo(diveFrom.target);
+        const toDist = diveTo.pos.distanceTo(diveTo.target);
+        const logD = Math.exp(lerp(Math.log(fromDist + 1), Math.log(toDist + 1), e2)) - 1;
+        camera.position.lerpVectors(diveFrom.pos, diveTo.pos, e2);
+        // ensure above roofs
+        camera.position.y = Math.max(camera.position.y, 8);
+        const look = new THREE.Vector3().lerpVectors(diveFrom.target, diveTo.target, e2);
+        camera.lookAt(look);
+        camera.fov = lerp(diveFrom.fov, diveTo.fov, e2);
+        camera.updateProjectionMatrix();
+      }
+      uiFade = clamp(1 - diveT / 0.3, 0, 1);
+      if (t >= 1) {
+        mode = "landed";
+        cardEl.classList.add("visible");
+        uiFade = 0;
+      }
+    } else {
+      // rising
+      camera.position.lerpVectors(diveFrom.pos, diveTo.pos, e);
+      const look = new THREE.Vector3().lerpVectors(diveFrom.target, diveTo.target, e);
+      camera.lookAt(look);
+      camera.fov = lerp(diveFrom.fov, diveTo.fov, e);
+      camera.updateProjectionMatrix();
+      uiFade = clamp((diveT - total + 0.4) / 0.4, 0, 1);
+      if (t >= 1) {
+        mode = "orbit";
+        camera.position.copy(CAM_BASE_POS);
+        camera.lookAt(0, 8, 0);
+        camera.fov = 20.4;
+        camera.updateProjectionMatrix();
+        uiFade = 1;
+        autoDrift = true;
+        lastInteract = performance.now();
+      }
+    }
+  }
+
+  // Landed look-around
+  if (mode === "landed") {
+    const lookAmt = 3 * Math.PI / 180;
+    const lx = pointer.x * lookAmt;
+    const ly = pointer.y * lookAmt * 0.6;
+    const base = diveTo;
+    const look = base.target.clone();
+    look.x += lx * 8;
+    look.y += ly * 5;
+    camera.lookAt(look);
+  }
+
+  // Lighting by hour
+  updateLighting(hour);
+
+  // Shader uniforms
+  if (buildingMat.userData.shader) {
+    buildingMat.userData.shader.uniforms.uHour.value = hour;
+    buildingMat.userData.shader.uniforms.uNight.value = nightFactor(hour);
+    buildingMat.userData.shader.uniforms.uHoverDistrict.value = hoverDistrict;
+    buildingMat.userData.shader.uniforms.uHoverStrength.value = hoverStrength;
+  }
+
+  // Billboards / lanterns
+  const night = nightFactor(hour);
+  billboards.forEach(b => {
+    const on = (b.userData.district === hoverDistrict && hoverStrength > 0.5) || night > 0.3;
+    b.material.emissiveIntensity = on ? 0.8 * (hoverStrength > 0.5 && b.userData.district === hoverDistrict ? 1 : night) : 0;
+  });
+  lanterns.forEach(l => {
+    const on = (l.userData.district === hoverDistrict && hoverStrength > 0.5) || night > 0.4;
+    l.material.emissiveIntensity = on ? 1.2 : 0;
+  });
+  glows.forEach(g => { g.material.opacity = night * 0.7; });
+  lampHeadMat.emissiveIntensity = night * 1.1;
+
+  // Page bg
+  const bg = bgAtHour(hour);
+  document.body.style.background = bg;
+  const dark = brightness(bg) < 0.35;
+  document.body.classList.toggle("dark-ui", dark);
+  titleEl.style.color = dark ? "#FFD692" : "#ffffff";
+
+  // Clock UI
+  const f = formatHour(hour);
+  clockH.textContent = f.time;
+  clockAmpm.textContent = f.ampm;
+  clockLine.textContent = clockLineAt(hour);
+
+  // Ruler
+  updateRuler(hour);
+
+  // Labels position
+  updateLabels();
+
+  // UI fade
+  const uiOp = uiFade;
+  document.getElementById("clock-wrap").style.opacity = uiOp;
+  hintEl.style.opacity = uiOp;
+  rulerEl.style.opacity = uiOp;
+  titleEl.style.opacity = uiOp * (buildPhase < 1 ? 1 : 1);
+  labels.forEach(el => {
+    if (mode === "orbit") el.style.opacity = labelOpacity * uiOp * (el.classList.contains("hover") ? 1 : 0.95);
+    else el.style.opacity = 0;
+  });
+
+  // Hover label style
+  labels.forEach((el, i) => {
+    el.classList.toggle("hover", i === hoverDistrict && hoverStrength > 0.3);
+  });
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(update);
+}
+
+function nightFactor(h) {
+  h = wrapHour(h);
+  if (h >= 21 || h < 4) return 1;
+  if (h >= 7 && h < 18) return 0;
+  if (h >= 18 && h < 21) return smoothstep(18, 21, h);
+  if (h >= 4 && h < 7) return 1 - smoothstep(4, 7, h);
+  return 0;
+}
+
+function updateLighting(h) {
+  const night = nightFactor(h);
+  // Sun direction – always on camera side (front-left)
+  const elev = lerp(8, 40, 1 - Math.abs(h - 12) / 12) * Math.PI / 180;
+  const azim = -40 * Math.PI / 180; // front-left relative to camera
+  const dist = 120;
+  // because city rotates, sun is in world space relative to camera which is fixed
+  sun.position.set(
+    Math.sin(azim) * Math.cos(elev) * dist,
+    Math.sin(elev) * dist,
+    Math.cos(azim) * Math.cos(elev) * dist
+  );
+  sun.target.position.set(0, 0, 0);
+
+  // Sun color
+  let sunCol = new THREE.Color(0xffffff);
+  let sunInt = 1.4;
+  if (h >= 5 && h < 8) {
+    sunCol.set("#FFDFC0");
+    sunInt = lerp(0.4, 1.3, (h - 5) / 3);
+  } else if (h >= 8 && h < 16) {
+    sunCol.set("#ffffff");
+    sunInt = 1.5;
+  } else if (h >= 16 && h < 18.7) {
+    sunCol.set("#FFDFC0");
+    sunInt = lerp(1.4, 0.9, (h - 16) / 2.7);
+  } else if (h >= 18.7 && h < 20) {
+    sunCol.set("#E8A090");
+    sunInt = lerp(0.9, 0.3, (h - 18.7) / 1.3);
+  } else {
+    sunCol.set("#8AA0C0");
+    sunInt = 0.15;
+  }
+  sun.color.copy(sunCol);
+  sun.intensity = sunInt;
+  sun.castShadow = night < 0.5;
+
+  hemi.intensity = lerp(0.6, 2.0, night);
+  hemi.color.set(night > 0.5 ? 0xA3B3DD : 0xC8D8E8);
+  hemi.groundColor.set(night > 0.5 ? 0x2A2F3A : 0x6A7060);
+  amb.intensity = lerp(0.2, 0.08, night);
+}
+
+function updateRuler(h) {
+  const pxPerHour = innerWidth / 24;
+  // ticks positioned relative to center = current hour
+  rulerTicks.querySelectorAll(".ruler-tick, .ruler-label, .ruler-place").forEach(el => {
+    const hh = parseFloat(el.dataset.h);
+    let dh = hh - h;
+    // show a window of ±12 h
+    while (dh > 12) dh -= 24;
+    while (dh < -12) dh += 24;
+    const x = innerWidth / 2 + dh * pxPerHour;
+    el.style.left = x + "px";
+    el.style.display = (x < -40 || x > innerWidth + 40) ? "none" : "";
+  });
+}
+
+function updateLabels() {
+  const temp = new THREE.Vector3();
+  const positions = [];
+  PLACES.forEach((p, i) => {
+    // world position of anchor
+    temp.set(p.anchor[0] - 50, 18, p.anchor[1] - 50);
+    temp.applyMatrix4(cityGroup.matrixWorld);
+    temp.project(camera);
+    let x = (temp.x * 0.5 + 0.5) * innerWidth;
+    let y = (-temp.y * 0.5 + 0.5) * innerHeight;
+    // keep out of title zone (top 8%)
+    y = Math.max(y, innerHeight * 0.10);
+    positions.push({ x, y, i, el: labels[i] });
+  });
+  // simple nudge to avoid overlap
+  for (let iter = 0; iter < 4; iter++) {
+    for (let a = 0; a < positions.length; a++) {
+      for (let b = a + 1; b < positions.length; b++) {
+        const dx = positions[b].x - positions[a].x;
+        const dy = positions[b].y - positions[a].y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 70 && dist > 0) {
+          const push = (70 - dist) / 2;
+          const nx = dx / dist, ny = dy / dist;
+          positions[a].x -= nx * push;
+          positions[a].y -= ny * push;
+          positions[b].x += nx * push;
+          positions[b].y += ny * push;
+        }
+      }
+    }
+  }
+  positions.forEach(p => {
+    p.el.style.left = p.x + "px";
+    p.el.style.top = p.y + "px";
+  });
+}
+
+// Resize
+window.addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  updateViewOffset();
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// Init reduced motion
+if (reducedMotion) {
+  buildPhase = 1;
+  hour = 20;
+  angle = hourToAngle(20);
+  targetAngle = angle;
+  cityRoot.position.y = 0;
+  buildingsData.forEach(b => { b.rise = 1; });
+  titleEl.querySelectorAll("span").forEach(s => {
+    s.style.transform = "translateY(0)";
+    s.style.opacity = "1";
+  });
+  labels.forEach(el => { el.style.opacity = 1; });
+  labelOpacity = 1;
+}
+
+// Start
+requestAnimationFrame(update);
+  </script>
+</body>
+</html>
